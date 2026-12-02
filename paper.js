@@ -331,6 +331,89 @@ function genRange(){
   return PK(kinds)();
 }
 
+
+/* ---------- 11. estimating: round each number to 1 significant figure, then work it out ---------- */
+const sf1=x=>{const m=Math.pow(10,Math.floor(Math.log10(Math.abs(x))));return Math.round(x/m)*m;};
+const sfStep=x=>`${pn(x)} ≈ ${pn(sf1(x))}`;
+function genEst(){
+  const T="Rounding and estimation", O="Estimate by rounding to 1 significant figure";
+  const nice=(lo,hi)=>{for(let g=0;g<50;g++){const v=+(PR(lo*10,hi*10)/10).toFixed(1);const f=String(v).replace(".","").replace(/^0+/,"");if(Math.abs(v-sf1(v))/sf1(v)>.03&&f[1]!=="5")return v;}return PR(lo,hi)+.3;};
+  const kinds=[
+    ()=>{const a=nice(11,95),b=nice(11,95),A=sf1(a),B=sf1(b);return pq(T,O,`Estimate ${pn(a)} × ${pn(b)} by rounding each number to 1 significant figure.`,"n",A*B,
+      [`Round each number to 1 significant figure (look at the second digit: 5 or more rounds up).`,`${sfStep(a)} and ${sfStep(b)}.`,`${pn(A)} × ${pn(B)} = ${pn(A*B)}.`]);},
+    ()=>{const B=PK([2,4,5,20,40,50]),Q=PK([3,4,6,7,8,9]),A=B*Q*PK([1,10]);const a=A+PR(-A*.08,A*.08)|0,b=+(B+(B>=20?PR(-3,3):PR(-4,4)/10)).toFixed(1);if(sf1(a)!==A||sf1(b)!==B||a===A)return null;
+      return pq(T,O,`Estimate ${pn(a)} ÷ ${pn(b)} by rounding each number to 1 significant figure.`,"n",A/B,[`Round each number to 1 significant figure.`,`${sfStep(a)} and ${sfStep(b)}.`,`${pn(A)} ÷ ${pn(B)} = ${pn(A/B)}.`]);},
+    ()=>{const a=PR(310,890),b=PR(110,490),c=nice(11,49),A=sf1(a),B=sf1(b),C=sf1(c);if((A+B)%C)return null;
+      return pq(T,O,`Estimate (${pn(a)} + ${pn(b)}) ÷ ${pn(c)} by rounding each number to 1 significant figure.`,"n",(A+B)/C,
+        [`Round every number to 1 significant figure first.`,`${sfStep(a)}, ${sfStep(b)}, ${sfStep(c)}.`,`Brackets first: ${pn(A)} + ${pn(B)} = ${pn(A+B)}.`,`${pn(A+B)} ÷ ${pn(C)} = ${pn((A+B)/C)}.`]);},
+    ()=>{const a=+(PR(31,89)/10).toFixed(1),b=+(PR(110,490)/10).toFixed(1),A=sf1(a),B=sf1(b);const est=A*B,real=a*b,over=est>real;
+      return pmc(T,"Decide if an estimate is too big or too small",`Freya estimates ${pn(a)} × ${pn(b)} as ${pn(A)} × ${pn(B)} = ${pn(est)}. Is her estimate bigger or smaller than the real answer?`,over?"Bigger (an overestimate)":"Smaller (an underestimate)",["Bigger (an overestimate)","Smaller (an underestimate)","Exactly the same"],
+        [`Compare each rounded number with the real one: ${pn(a)} → ${pn(A)} (${A>a?"rounded up":"rounded down"}), ${pn(b)} → ${pn(B)} (${B>b?"rounded up":"rounded down"}).`,`The real answer is ${pn(+real.toFixed(2))}.`,`${pn(est)} is ${over?"bigger":"smaller"}, so it is an ${over?"overestimate":"underestimate"}.`]);},
+  ];
+  return PK(kinds)();
+}
+/* ---------- 12. writing expressions: words into algebra ---------- */
+function genExpr(){
+  const T="Algebra", O="Write expressions from words";
+  const v=PK(["n","x","y","a","m","t"]), k=PR(2,9), j=PR(2,9);
+  const L=[
+    [`${k} more than ${v}`,`${v} + ${k}`,[`${k}${v}`,`${v} − ${k}`,`${k} − ${v}`],`“More than” means add: ${v} + ${k}.`],
+    [`${k} less than ${v}`,`${v} − ${k}`,[`${k} − ${v}`,`${v} + ${k}`,`${k}${v}`],`“${k} less than ${v}” means start with ${v} and take away ${k}: ${v} − ${k} (not ${k} − ${v}).`],
+    [`${v} multiplied by ${k}`,`${k}${v}`,[`${v} + ${k}`,`${v}${k}`,`${v}^${k}`],`Multiplying: write the number first, with no × sign: ${k}${v}.`],
+    [`${v} divided by ${k}`,`${v}/${k}`,[`${k}/${v}`,`${k}${v}`,`${v} − ${k}`],`Dividing is written as a fraction: ${v}/${k}.`],
+    [`double ${v}, then add ${k}`,`2${v} + ${k}`,[`2(${v} + ${k})`,`${v}² + ${k}`,`2 + ${v} + ${k}`],`Double first: 2${v}. Then add ${k}: 2${v} + ${k}.`],
+    [`add ${k} to ${v}, then double the answer`,`2(${v} + ${k})`,[`2${v} + ${k}`,`${v} + 2${k}`,`2${v}${k}`],`The adding happens first, so it goes in brackets: (${v} + ${k}), then × 2: 2(${v} + ${k}).`],
+    [`${v} squared`,`${v}²`,[`2${v}`,`${v} + 2`,`${v}/2`],`Squared means times itself: ${v} × ${v} = ${v}².`],
+    [`${k} times ${v}, take away ${j}`,`${k}${v} − ${j}`,[`${k}(${v} − ${j})`,`${j} − ${k}${v}`,`${k} + ${v} − ${j}`],`${k} times ${v} is ${k}${v}; then take away ${j}: ${k}${v} − ${j}.`],
+  ];
+  const ctx=Math.random()<.3;
+  if(ctx){const p=PR(2,9),f=PR(2,6);
+    return pmc(T,O,`Cinema tickets cost £${v} each. Sam buys ${p} tickets and pays a £${f} booking fee. Write an expression for the total cost in pounds.`,`${p}${v} + ${f}`,[`${p} + ${v} + ${f}`,`${p}(${v} + ${f})`,`${f}${v} + ${p}`],
+      [`${p} tickets at £${v} each cost ${p} × ${v} = ${p}${v}.`,`Add the one booking fee of £${f}.`,`Total = ${p}${v} + ${f}.`]);}
+  const [w,a,wr,why]=PK(L);
+  return pmc(T,O,`Write an expression for: ${w}.`,a,wr,[`Read the words in order and turn each one into maths.`,why]);
+}
+/* ---------- 13. expanding brackets: multiply everything inside by the term outside ---------- */
+function genExpand(){
+  const T="Algebra", O="Expand brackets", v=PK(["x","y","n","a"]);
+  const sg=n=>n<0?`− ${-n}`:`+ ${n}`, t=(c,s)=>c===1?s:c===-1?`−${s}`:`${c}${s}`;
+  const kinds=[
+    ()=>{const a=PR(2,9),b=PR(2,7),c=PR(1,9),neg=Math.random()<.4,cc=neg?-c:c;
+      return pq(T,O,`Expand ${a}(${b}${v} ${sg(cc)}). The answer is ${a*b}${v} ${cc<0?"−":"+"} ?. What is the missing number?`,"n",a*c,
+        [`Multiply everything inside the bracket by ${a}.`,`${a} × ${b}${v} = ${a*b}${v}.`,`${a} × ${cc<0?"−":""}${c} = ${cc<0?"−":""}${a*c}.`,`So ${a}(${b}${v} ${sg(cc)}) = ${a*b}${v} ${sg(a*cc)}.`]);},
+    ()=>{const a=PR(2,9),b=PR(1,6),c=PR(1,9),cc=Math.random()<.4?-c:c, right=`${t(a*b,v)} ${sg(a*cc)}`;
+      return pmc(T,O,`Expand ${a}(${t(b,v)} ${sg(cc)}).`,right,[`${t(a*b,v)} ${sg(cc)}`,`${t(b,v)} ${sg(a*cc)}`,`${t(a+b,v)} ${sg(a+cc)}`],
+        [`Multiply both terms inside by ${a} (not just the first one).`,`${a} × ${t(b,v)} = ${t(a*b,v)}; ${a} × ${cc} = ${a*cc}.`,`Answer: ${right}.`]);},
+    ()=>{const a=PR(2,6),c=PR(1,9), right=`−${t(a,v)} + ${a*c}`;
+      return pmc(T,O,`Expand −${a}(${v} − ${c}).`,right,[`−${t(a,v)} − ${a*c}`,`${t(a,v)} − ${a*c}`,`−${t(a,v)} − ${c}`],
+        [`Multiply each term by −${a}.`,`−${a} × ${v} = −${t(a,v)}.`,`−${a} × −${c} = +${a*c} (negative × negative = positive).`,`Answer: ${right}.`]);},
+    ()=>{const c=PR(2,9), right=`${v}² + ${c}${v}`;
+      return pmc(T,O,`Expand ${v}(${v} + ${c}).`,right,[`${v}² + ${c}`,`2${v} + ${c}${v}`,`${v} + ${c}${v}`],
+        [`Multiply each term by ${v}.`,`${v} × ${v} = ${v}².`,`${v} × ${c} = ${c}${v}.`,`Answer: ${right}.`]);},
+    ()=>{const a=PR(2,5),b=PR(1,6),c=PR(2,5),d=PR(1,6), X=a+c, K=a*b-c*d;
+      return pq(T,"Expand and simplify",`Expand and simplify ${a}(${v} + ${b}) + ${c}(${v} − ${d}). The answer is ${X}${v} ${K<0?"−":"+"} ?. What is the missing number?`,"n",Math.abs(K),
+        [`Expand each bracket: ${a}(${v} + ${b}) = ${a}${v} + ${a*b}; ${c}(${v} − ${d}) = ${c}${v} − ${c*d}.`,`Collect the ${v} terms: ${a}${v} + ${c}${v} = ${X}${v}.`,`Collect the numbers: ${a*b} − ${c*d} = ${K}.`,`Answer: ${X}${v} ${sg(K)}.`]);},
+  ];
+  return PK(kinds)();
+}
+/* ---------- 14. roots and negatives: work it out, and "show that" with every step ---------- */
+function genRoots(){
+  const T="Powers and roots";
+  const sq=PK([4,9,16,25,36,49,64,81,100,121,144]), cb=PK([8,27,64,125]), n=PR(2,5), m=PR(2,4);
+  const parts=[
+    {s:`√${sq}`,v:Math.sqrt(sq),w:`√${sq} = ${Math.sqrt(sq)} (because ${Math.sqrt(sq)} × ${Math.sqrt(sq)} = ${sq})`},
+    {s:`∛${cb}`,v:Math.cbrt(cb),w:`∛${cb} = ${Math.round(Math.cbrt(cb))} (because ${Math.round(Math.cbrt(cb))} × ${Math.round(Math.cbrt(cb))} × ${Math.round(Math.cbrt(cb))} = ${cb})`},
+    {s:`(−${n})²`,v:n*n,w:`(−${n})² = −${n} × −${n} = ${n*n} (negative × negative = positive)`},
+    {s:`(−${m})³`,v:-(m**3),w:`(−${m})³ = −${m} × −${m} × −${m} = −${m**3} (three negatives make a negative)`},
+    {s:`∛−${cb}`,v:-Math.round(Math.cbrt(cb)),w:`∛−${cb} = −${Math.round(Math.cbrt(cb))} (because −${Math.round(Math.cbrt(cb))} × −${Math.round(Math.cbrt(cb))} × −${Math.round(Math.cbrt(cb))} = −${cb})`},
+  ].map(p=>({...p,v:Math.round(p.v)}));
+  const [A,B]=shuffle(parts).slice(0,2), op=PK(["+","−","×"]), val=op==="+"?A.v+B.v:op==="−"?A.v-B.v:A.v*B.v, ex=`${A.s} ${op} ${B.s}`;
+  const mn=x=>x<0?"−"+pn(-x):pn(x), sv=x=>x<0?`(${mn(x)})`:pn(x), line=`${sv(A.v)} ${op} ${sv(B.v)} = ${mn(val)}`; // a real minus sign
+  if(Math.random()<.5)return pq(T,"Roots and negatives: work it out",`Work out ${ex}.`,"n",val,[`Work out each part first.`,A.w+".",B.w+".",`Then ${line}.`]);
+  const wrongs=[`${sv(-A.v)} ${op} ${sv(B.v)} = ${mn(op==="+"?-A.v+B.v:op==="−"?-A.v-B.v:-A.v*B.v)}`,`${sv(A.v)} ${op} ${sv(-B.v)} = ${mn(op==="+"?A.v-B.v:op==="−"?A.v+B.v:-A.v*B.v)}`,`${sv(A.v*2)} ${op} ${sv(B.v)} = ${mn(op==="+"?2*A.v+B.v:op==="−"?2*A.v-B.v:2*A.v*B.v)}`].filter(w=>w!==line);
+  return pmc(T,"Roots and negatives: show that",`Show that ${ex} = ${mn(val)}. Which working is correct?`,line,wrongs,[`To “show that”, write every step: first each root or power, then the calculation.`,A.w+".",B.w+".",`${line}, as required.`]);
+}
+
 const PAPER_TYPES=[
   {k:"bars",name:"Bar charts",about:"Compound and comparative bar charts: read the key, totals, differences",gen:genBars},
   {k:"stats",name:"Mean, median, range and mode",about:"Averages, comparing two sets of data, the modal class",gen:genStats},
@@ -341,6 +424,10 @@ const PAPER_TYPES=[
   {k:"pie",name:"Pie charts",about:"Angle for one item (360 ÷ total), each angle, reading a pie chart, checking the angles add up to 360°",gen:genPie},
   {k:"sheet",name:"Spreadsheets and formulas",about:"Cell references (column letter + row number), =SUM(A1:A6), =A1+A2, =B2*C2",gen:genSheet},
   {k:"range",name:"Range and consistency",about:"Range = largest − smallest; the smaller range is more consistent; higher scores ≠ more consistent",gen:genRange},
+  {k:"est",name:"Estimating",about:"Round each number to 1 significant figure, then work it out; overestimate or underestimate",gen:genEst},
+  {k:"expr",name:"Writing expressions",about:"Turn words into algebra: 5 more than n → n + 5, double then add, brackets",gen:genExpr},
+  {k:"expand",name:"Expanding brackets",about:"3(2x + 5) = 6x + 15, −2(x − 4), x(x + 3), expand and simplify",gen:genExpand},
+  {k:"roots",name:"Roots and negatives (show that)",about:"√, ∛, (−3)², (−2)³ and mixed calculations, with every step written",gen:genRoots},
   {k:"reason",name:"Explain and compare",about:"Mean with a 0 added, choosing a player, median and range together, HCF or LCM",gen:genReason},
 ];
 const PAPER_BY=Object.fromEntries(PAPER_TYPES.map(p=>[p.k,p]));
@@ -360,11 +447,11 @@ function paperSet(key,n=MTOPIC){
    Up to 5 test-paper questions got wrong before come back first (until they are answered right), then new
    ones, taking the types in turn with more of the harder ones (statistics, averages and reasoning).
    The set is saved with the day (book.maths.days["y7:pp-<date>"]) so it is the same on every device. */
-const PP_N=16, PP_ORDER=["stats","pie","sheet","range","bars","reason","freq","venn","line","factors","pie","sheet","range","stats","reason","bars"];
+const PP_N=16, PP_ORDER=["est","expr","expand","roots","stats","pie","sheet","range","est","expr","expand","roots","bars","reason","freq","venn","line","factors"];
 const ppKey=d=>"pp-"+d;
 function paperDaily(date=today()){
   const M=MB(), key=ppKey(date), ex=dayOf(key);
-  if(ex&&(ex.ids||[]).length){if(ex.gq)for(const [id,q] of Object.entries(ex.gq))MQ[id]=q;return ex;}
+  if(ex&&(ex.ids||[]).length&&!(ex.v<2&&!Object.keys(ex.ans||{}).length)){if(ex.gq)for(const [id,q] of Object.entries(ex.gq))MQ[id]=q;return ex;} // v2: with estimating, expressions, brackets, roots
   registerMistakes();
   const retry=Object.entries(M.q).filter(([id,s])=>id.startsWith("w:")&&s.ok===false&&s.q&&s.q.pg&&PAPER_BY[s.q.pg]&&(s.last||"")<date).sort((a,b)=>(a[1].last||"")<(b[1].last||"")?-1:1).slice(0,5).map(x=>x[0]);
   retry.push(...Object.entries(M.q).filter(([id,s])=>id.startsWith("w:")&&s.ok===true&&s.fx&&!s.cf&&s.q&&s.q.pg&&PAPER_BY[s.q.pg]&&dayDiff(s.fx,date)>=6).slice(0,2).map(x=>x[0])); // put right a week ago: check it has stuck
@@ -375,7 +462,7 @@ function paperDaily(date=today()){
     if(!q||seen.has(q.q)||(q.k==="n"&&!Number.isFinite(q.a)))continue;
     seen.add(q.q); k++; const id=`g:pp:${date}:${ids.length}`; gq[id]={...q,id,gen:p.k}; MQ[id]=gq[id]; ids.push(id);
   }
-  M.days[DAYP+key]={ids,ans:{},gq,u:Date.now()}; Store.save();
+  M.days[DAYP+key]={ids,ans:{},gq,u:Date.now(),v:2}; Store.save();
   return M.days[DAYP+key];
 }
 function openPaperDaily(){const d=paperDaily(), left=d.ids.filter(id=>!(id in d.ans)&&MQ[id]);
