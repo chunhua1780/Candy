@@ -61,8 +61,8 @@ function teachEl(){
 }
 /* open the teacher for a question; full = show the whole working (after a wrong answer) */
 function openTeach(q,full){
-  const all=typeof stepsFor==="function"?stepsFor(q):(q.steps||[]);
-  let steps=full?all:(typeof hintSteps==="function"?hintSteps(q):all.slice(0,-1));
+  const all=q&&q.sci&&typeof sciSteps==="function"?sciSteps(q):typeof stepsFor==="function"?stepsFor(q):(q.steps||[]); // science (science7.js): key fact → think → explanation
+  let steps=full?all:(q&&q.sci?all.slice(0,-1):typeof hintSteps==="function"?hintSteps(q):all.slice(0,-1));
   if(!steps.length&&all.length>1)steps=all.slice(0,-1);
   if(!steps.length){if(typeof toast==="function")toast("No steps for this one yet. Try the 答疑 button.");return;}
   const end=full?"That’s how you do it. Now you know! 你学会了！":"Now you try the last step yourself. You can do it! 最后一步你自己来，你可以的！";

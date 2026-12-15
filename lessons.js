@@ -23,7 +23,7 @@ const LS_LIST=[ // first match wins
   {k:"L-squares",re:/square number|squared|²/i},
 ];
 const LS_NAME={"L-units-len":"Units: mm, cm and m","L-units-big":"Units: km, kg and litres","L-mixed":"Mixed numbers and improper fractions","L-negative":"Negative numbers on a number line","L-fraccompare":"Comparing fractions","L-roundrange":"Rounding: the smallest and largest number","L-round":"Rounding to the nearest 10, 100, 1000","L-factors":"Factors and how many factors","L-prime":"Prime numbers","L-pfactor":"Prime factors","L-common":"Common factors","L-multiples":"Multiples","L-squares":"Square numbers","L-cubes":"Cube numbers"};
-function lessonFor(q){if(!q)return null;if(/inch|pint|feet|foot|mile|ounce|gallon|stone|yard|pound|\blb\b/i.test(q.q||"")&&/units/.test((LS_LIST.find(l=>l.re.test(q.q||""))||{}).k||""))return null; // imperial units: not these lessons
+function lessonFor(q){if(!q||q.sci)return null;if(/inch|pint|feet|foot|mile|ounce|gallon|stone|yard|pound|\blb\b/i.test(q.q||"")&&/units/.test((LS_LIST.find(l=>l.re.test(q.q||""))||{}).k||""))return null; // imperial units: not these lessons
 return LS_LIST.find(l=>l.re.test(q.q||""))||LS_LIST.find(l=>l.re.test(q.o||""))||null;} // the question itself first, then its objective
 /* how she does on this type: all saved answers to questions with the same objective */
 function lsWeak(q){

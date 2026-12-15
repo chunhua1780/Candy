@@ -65,6 +65,7 @@ function rpDayRows(b,d){
   const g=(k,name)=>{const L=ML[k+":"+d];if(L&&L.n)add(name,L.n,L.r||0,L.q!=null?`${L.q} quick`:"");};
   g("fr","Fractions 分数");g("rd","Rounding 四舍五入");g("nf","Number facts 口诀");g("cc","Written methods 笔算");g("fx","Fix mistakes 错题重做");g("fm","Formula quiz 公式练习");
   g("a20","+ − within 20 · 20以内加减");
+  g("sc","Science 科学（Year 7）");
   const fl=ML["fl:"+d]; if(fl&&(fl.n||fl.cn)){add("Formulas 公式四步",fl.n||0,fl.r||0,"right first time");if(fl.cn)add("Formula calculations 公式计算",fl.cn,fl.cr||0);}
   const uc=ML["uc:"+d]; if(uc&&uc.n)add("Units 单位换算",uc.n,uc.r||0,"right first time");
   const rd=Object.values((b.reading||{}).done||{}).filter(x=>x.date===d);

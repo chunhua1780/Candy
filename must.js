@@ -23,6 +23,7 @@ const MUST_ALL={
   calc:   {icon:"maths",    min:10, t:"Division & fractions",tz:"笔算：除法和分数"},
   vocab:  {icon:"book",     min:5,  t:"Word meanings",      tz:"词义练习"},
   science:{icon:"sparkle",  min:15, t:"Science reading",    tz:"科学阅读"},
+  sci7:   {icon:"sparkle",  min:12, t:"Science: 15 questions",tz:"科学：重点+15题"},
   words2: {icon:"sparkle",  min:15, t:"Afternoon new words",tz:"下午的新单词"},
   round:  {icon:"maths",    min:10, t:"Rounding practice",  tz:"四舍五入练习"},
   fracs:  {icon:"layers",   min:10, t:"Fractions + − × ÷",  tz:"分数加减乘除"},
@@ -32,14 +33,14 @@ const MUST_ALL={
   core:   {icon:"book",     min:10, t:"Core words: 10 a day",tz:"核心单词（每天10个）"},
   add20:  {icon:"star",     min:5,  t:"+ − within 20, no fingers",tz:"20以内加减（不数手指）"},
 };
-const mustSite=()=>typeof PAPER_TYPES!=="undefined"?["core","words","read","science","write","maths","shapes","test","formula","paper","fix"]:["words","dict","phonics","read","science","write","add20","maths","fracs","shapes","units","facts","calc","test","fix"];
+const mustSite=()=>typeof PAPER_TYPES!=="undefined"?["core","words","read","science","sci7","write","maths","shapes","test","formula","paper","fix"]:["words","dict","phonics","read","science","write","add20","maths","fracs","shapes","units","facts","calc","test","fix"];
 /* the next spelling test (a word list marked as a test, e.g. every Friday), if one is open to practise */
 function nextTestList(t=today()){
   const b=B(); if(!b||!b.lists)return null;
   return Object.values(b.lists).filter(l=>l.test&&l.date>=t&&listOpen(l)&&wordsIn(b,l.date).length).sort((a,c)=>a.date<c.date?-1:1)[0]||null;
 }
 /* Until a parent saves their own choice, a default must-do list is on (no lock) so the child always sees today's tasks */
-const MUST_DEFAULT=()=>typeof PAPER_TYPES!=="undefined"?["core","maths","paper","shapes","words","read","write","fix"]:["words","dict","phonics","read","write","add20","maths","fracs","shapes","units","facts","calc"];
+const MUST_DEFAULT=()=>typeof PAPER_TYPES!=="undefined"?["core","maths","sci7","paper","shapes","words","read","write","fix"]:["words","dict","phonics","read","write","add20","maths","fracs","shapes","units","facts","calc"];
 const scienceDay=(d=new Date())=>[1,3,5].includes(d.getDay());
 const mustCfg=()=>{const c=mustCfg0();if(c.on&&nextTestList()&&!c.items.includes("ftest"))c.items=["ftest",...c.items];
   if(c.on&&typeof planExtra==="function")for(const k of planExtra())if(!c.items.includes(k)&&MUST_ALL[k])c.items=[...c.items,k]; // this week's plan (plan.js)
@@ -52,8 +53,9 @@ const mustCfg0=()=>{const m=(B().prefs||{}).must;
   if(!m.uc&&mustSite().includes("units")&&!items.includes("units")){const i=items.indexOf("shapes");items=i<0?[...items,"units"]:[...items.slice(0,i+1),"units",...items.slice(i+1)];} // 单位换算 added once (Year 5)
   if(!m.a2&&mustSite().includes("add20")&&!items.includes("add20")){const i=items.indexOf("maths");items=i<0?[...items,"add20"]:[...items.slice(0,i),"add20",...items.slice(i)];} // 20以内加减 added once (Year 5)
   if(!m.cw&&mustSite().includes("core")&&!items.includes("core"))items=["core",...items]; // Year 7: core words every day (added once)
+  if(!m.s7&&mustSite().includes("sci7")&&!items.includes("sci7")){const i=items.indexOf("maths");items=i<0?[...items,"sci7"]:[...items.slice(0,i+1),"sci7",...items.slice(i+1)];} // Year 7 science every day (added once)
   if(!m.fr&&mustSite().includes("fracs")&&!items.includes("fracs")){const i=items.indexOf("maths");items=i<0?[...items,"fracs"]:[...items.slice(0,i+1),"fracs",...items.slice(i+1)];} // fractions every day (Year 5)
-  return {on:!!m.on,mode:m.mode||"every",date:m.date||"",items,lock:m.lock!==false,fl:true,uc:true,a2:true,fr:true,cw:true};};
+  return {on:!!m.on,mode:m.mode||"every",date:m.date||"",items,lock:m.lock!==false,fl:true,uc:true,a2:true,fr:true,cw:true,s7:true};};
 const mustActive=(t=today())=>{const m=mustCfg();return m.on&&m.items.length&&(m.mode==="every"||m.date===t);};
 
 /* ---------- how each block is going (only reads saved data, so the parent page can use it too) ---------- */
@@ -98,6 +100,7 @@ function mustStatus(k,t=today()){
     const p=listPlan(b,l.date,t),n=p.all.length,left=p.fresh.length+p.review.length;
     return {done:left===0,p:n?(n-Math.min(n,left))/n:1,sub:left?`${left} of ${n} words to practise · test ${shortDate(l.date)}`:`All ${n} practised today · test ${shortDate(l.date)}`,acc:null};}
   if(k==="shapes")return typeof flStatus==="function"?flStatus(t):{done:false,p:0,sub:"",acc:null};
+  if(k==="sci7")return typeof sciStatus==="function"&&b===B()?sciStatus(t):(()=>{const g=mLog("sc:"+t)||{n:0,r:0};return {done:g.n>=15,p:Math.min(1,g.n/15),sub:`${Math.min(15,g.n)} of 15 questions`,acc:g.n?{r:g.r,n:g.n}:null};})();
   if(k==="units")return typeof ucStatus==="function"?ucStatus(t):{done:false,p:0,sub:"",acc:null};
   if(k==="add20")return typeof a20Status==="function"?a20Status(t):{done:false,p:0,sub:"",acc:null};
   if(k==="core")return typeof cwStatus==="function"?cwStatus(t):{done:false,p:0,sub:"",acc:null};
@@ -146,6 +149,7 @@ function mustLaunch(k){
     const p=listPlan(B(),l.date);if(p.fresh.length)return startSession("learn",p.fresh.slice(0,6).map(w=>w.id),{listDate:l.date});
     if(p.review.length)return startSession("review",p.review.slice(0,10).map(w=>w.id),{listDate:l.date});return startSession("dict",p.all.map(w=>w.id),{listDate:l.date});}
   if(k==="shapes")return openFormulas();
+  if(k==="sci7")return typeof sciLaunch==="function"?sciLaunch():null;
   if(k==="units")return openUnits();
   if(k==="add20")return openAdd20();
   if(k==="core")return cwLaunch();
