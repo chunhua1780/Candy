@@ -109,6 +109,7 @@
 <script src="core-list.js"></script>
 <script src="corewords.js"></script>
 <script src="must.js"></script>
+<script src="bonus.js"></script>
 <script>
 "use strict";
 const B=()=>Store.book;
@@ -556,6 +557,7 @@ function viewToday(){
   return `<div class="stack">
     <div class="page-head"><div><div class="eyebrow">${esc(niceDate(t))}</div><h1 style="font-size:clamp(22px,4vw,30px)">${hi}, ${esc(B().name)}</h1></div></div>
     ${typeof mustBanner==="function"?mustBanner():""}
+    ${typeof bonusBanner==="function"?bonusBanner():""}
     ${cur?`<div class="section"><div class="section-title"><h3>Word lists</h3><span class="muted small">Choose a date</span></div>${dateStrip(cur)}</div>
       ${listCard(cur)}`:`<div class="card empty stack" style="align-items:center">
         <div class="badge lg">${ic("calendar")}</div><h3>No word lists yet</h3>
