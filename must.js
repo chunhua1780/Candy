@@ -56,7 +56,10 @@ const mustCfg0=()=>{const m=(B().prefs||{}).must;
   if(!m.s7&&mustSite().includes("sci7")&&!items.includes("sci7")){const i=items.indexOf("maths");items=i<0?[...items,"sci7"]:[...items.slice(0,i+1),"sci7",...items.slice(i+1)];} // Year 7 science every day (added once)
   if(!m.fr&&mustSite().includes("fracs")&&!items.includes("fracs")){const i=items.indexOf("maths");items=i<0?[...items,"fracs"]:[...items.slice(0,i+1),"fracs",...items.slice(i+1)];} // fractions every day (Year 5)
   return {on:!!m.on,mode:m.mode||"every",date:m.date||"",items,lock:m.lock!==false,fl:true,uc:true,a2:true,fr:true,cw:true,s7:true};};
-const mustActive=(t=today())=>{const m=mustCfg();return m.on&&m.items.length&&(m.mode==="every"||m.date===t);};
+/* No Limitation Day (birthdays, Christmas, Chinese New Year…): a parent picks the date on the home screen-time page (crewdeck.app).
+   The home cloud says so in its answer (bonus.js keeps it in ws_bonus); on that day there is no must-do at all. */
+const mustNoLimit=(t=today())=>{try{const b=JSON.parse(localStorage.getItem("ws_bonus")||"null");return !!(b&&b.d===t&&b.nolimit);}catch(e){return false;}};
+const mustActive=(t=today())=>{const m=mustCfg();return m.on&&m.items.length&&(m.mode==="every"||m.date===t)&&!mustNoLimit(t);};
 
 /* Today's must-do score for screen time and bonus minutes (home screen-time system, crewdeck.app, which checks it):
    c = completion 0-100: the average progress of every must-do block (skipped or unanswered = 0, half done = half).
