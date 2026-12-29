@@ -13,6 +13,8 @@
    (best quiz, passed) and book.maths.log["av:<date>"] (today's count: the optional must-do block "avi"). Every answer
    also goes into the day's history (hist, s:"Aviation") for the parent page. Not part of the maths accuracy. */
 "use strict";
+const AVB={lesson:4,per:2,max:10}; // bonus minutes, the same rule as crewdeck bonus.js AVI_DEF
+function avBonusNow(){const b=typeof BONUS!=="undefined"&&BONUS&&BONUS.today&&BONUS.d===today()?BONUS.today:null;if(!b||!b.avAll)return "";return b.avWait?`Today: ${b.avAll} min waiting for the must-do. 今天 ${b.avAll} 分等必做完成后计入。`:`Today: <b>+${b.av} min</b> from aviation. 今天航空知识 +${b.av} 分。`;}
 const AV_PASS=.8, AV_QN=5, AV_GAP=10*60e3, AV_INT=[1,3,7,16,35], AV_DAY=5, AV_REVIEW=6;
 const AVQ={}; AV_LESSONS.forEach((L,li)=>L.quiz.forEach(q=>{AVQ[L.id+"-"+q.id]={...q,key:L.id+"-"+q.id,L:L.id,li};}));
 let AV=null; // {view:"home"|"lesson"|"quiz", li, s, quiz:{keys,i,first,res,ans,kind}}
@@ -85,6 +87,7 @@ function avHome(body){
     <div class="av-bar"><b style="width:${n/AV_LESSONS.length*100}%"></b></div><div class="muted small" style="margin-top:4px">${n} of ${AV_LESSONS.length} lessons passed · today ${g.n||0} question${(g.n||0)===1?"":"s"} answered</div>
     <div class="row2" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${nx>=0?`<button class="btn primary" data-avl="${nx}">${avLog("avl:"+AV_LESSONS[nx].id)?"Continue":"Start"} lesson ${nx+1}</button>`:""}
       ${due.length?`<button class="btn" id="avRev">🧭 Flight check: ${Math.min(AV_REVIEW,due.length)} to review</button>`:`<span class="muted small">No flight check due today. 今天没有要复习的题。</span>`}</div>
+    <div class="av-home" style="margin-top:10px">⭐ <b>Bonus minutes:</b> pass a new lesson <b>+${AVB.lesson}</b> · flight check <b>+1</b> for every ${AVB.per} right · up to ${AVB.max} a day. They count once today’s must-do is 80% done. ${avBonusNow()}<div class="av-zh">奖励时间：新过关一课 +${AVB.lesson} 分，复习每答对 ${AVB.per} 题 +1 分，每天最多 ${AVB.max} 分；今天的必做完成 80% 后计入。</div></div>
     <div class="av-zh">每课：先学、动手试、先猜再学，最后小测（5 题对 4 题过关，过关才解锁下一课）。学过的题会隔 1、3、7、16、35 天再出现，帮你牢牢记住。</div></div>`;
   for(const U of AV_UNITS){h+=`<div class="av-unit">${U.icon} ${esc(U.t)} <span class="muted small">${esc(U.zh)}</span></div>`;
     AV_LESSONS.forEach((L,li)=>{if(L.u!==U.id)return;const ok=avPassed(L.id),open=avOpen(li),lg=avLog("avl:"+L.id);
@@ -169,7 +172,7 @@ function avAnswer(q,v){
   else if(!s.due||t>=s.due){o.bx=Math.min((s.bx||0)+1,AV_INT.length-1);o.due=addDays(t,AV_INT[o.bx]);} // remembered when due: a longer gap
   else{o.bx=s.bx;o.due=s.due;}
   M.q[k]=o;
-  const G=M.log["av:"+t]=M.log["av:"+t]||{n:0,r:0}; G.n++; if(ok)G.r++; G.u=Date.now();
+  const G=M.log["av:"+t]=M.log["av:"+t]||{n:0,r:0}; G.n++; if(ok)G.r++; if(ok&&AV.kind==="review")G.rr=(G.rr||0)+1; G.u=Date.now(); // rr: right in a flight check (bonus minutes)
   try{const H=M.hist[t]=M.hist[t]||[],d=new Date();if(H.length<400)H.push({q:String(q.q).slice(0,240),a:String(q.c?q.c[q.a]:q.a).slice(0,40),v:String(q.c?q.c[v]:v).slice(0,40),ok,t:"Aviation",s:"Aviation",tr:1,
     ...(ok?{}:{w:String(q.ex).slice(0,320)}),tm:String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")});}catch(e){}
   try{Store.save();}catch(e){} avRender();
@@ -178,9 +181,9 @@ function avResults(body){
   const Q=AV.quiz, n=Q.keys.length, r=Q.keys.filter(k=>Q.res[k]).length, review=AV.kind==="review";
   let msg="";
   if(!review){const id=AV.kind, M=avM(), lg=M.log["avl:"+id]=M.log["avl:"+id]||{n:0,r:0}, pass=r/n>=AV_PASS, was=!!lg.pass;
-    if(!Q.saved){Q.saved=1;if(r>=(lg.r||0)){lg.r=r;lg.n=n;}lg.u=Date.now();if(pass)lg.pass=1;else lg.tf=Date.now();try{Store.save();}catch(e){}}
+    if(!Q.saved){Q.saved=1;if(r>=(lg.r||0)){lg.r=r;lg.n=n;}lg.u=Date.now();if(pass){if(!lg.pass)lg.pf=today();lg.pass=1;}else lg.tf=Date.now();try{Store.save();}catch(e){}} // pf: the day it was first passed (bonus minutes, crewdeck)
     const li=AV_LESSONS.findIndex(L=>L.id===id), nxt=AV_LESSONS[li+1];
-    msg=pass?`<p><b>Lesson passed! 🎉</b> ${!was&&nxt?`Lesson ${li+2}, “${esc(nxt.t)}”, is now open.`:""}</p><div class="av-zh">过关了！${!was&&nxt?"下一课已经解锁。":""}</div>`
+    msg=pass?`<p><b>Lesson passed! 🎉</b> ${!was?`<b>+${AVB.lesson} bonus minutes.</b> `:""}${!was&&nxt?`Lesson ${li+2}, “${esc(nxt.t)}”, is now open.`:""}</p><div class="av-zh">过关了！${!was&&nxt?"下一课已经解锁。":""}</div>`
       :`<p><b>Not passed yet: you need ${Math.ceil(AV_PASS*n)} of ${n}.</b> Read the lesson again, especially the parts you got wrong. In 10 minutes you can take the quiz again, with other questions. That is how real understanding grows.</p><div class="av-zh">还没过关（要 ${n} 题对 ${Math.ceil(AV_PASS*n)} 题）。把课再看一遍，10 分钟后再测，题目会不一样。</div>`;
   }else msg=`<p>${r===n?"Perfect: you have remembered all of them! They will come back after a longer gap.":"The ones you missed come back tomorrow; the ones you knew come back after a longer gap. Spacing like this makes memories last."}</p><div class="av-zh">答对的题以后隔更久再复习；答错的明天再来。这样间隔复习，记得最牢。</div>`;
   const rk=avRank();
