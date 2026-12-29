@@ -97,7 +97,7 @@ function dailySet(date,create=true){
       if(q){const id=`gd:${date}:${i}`;gq[id]={...q,id,gen:p.k};MQ[id]=gq[id];ids.push(id);}}}
   if(ids.length<MDAY)ids.push(...take(typeof taught!=="undefined"?taught:MATHS.map(q=>q.id),MDAY-ids.length));
   const WB=weakBlock(date,[]); ids=[...WB.block,...ids.filter(id=>!WB.block.includes(id))].slice(0,MDAY); // 不会的题型 first, with worked examples
-  M.days[DAYP+date]={ids,ans:{},u:Date.now(),...(Object.keys(gq).length?{gq}:{}),...(WB.ex.length?{ex:WB.ex}:{})}; Store.save(); markServed(ids.filter(id=>MQ[id]&&!id.startsWith("gd:")));
+  const CH=typeof chPick==="function"?chPick(ids,st,WB.ex):[]; M.days[DAYP+date]={ids,ans:{},u:Date.now(),...(Object.keys(gq).length?{gq}:{}),...(WB.ex.length?{ex:WB.ex}:{}),...(CH.length?{ch:CH}:{})}; Store.save(); markServed(ids.filter(id=>MQ[id]&&!id.startsWith("gd:")));
   return M.days[DAYP+date];
 }
 // Take one question of each kind in turn, so a set of 10 mixes the kinds instead of repeating one
@@ -431,19 +431,19 @@ function answer(q,v){
   renderMQ();
 }
 function record(q,ok,given){
-  const hp=!!(MS.helped&&MS.helped[q.id])||!!mEx(q), real=ok; if(hp&&!mEx(q))ok=false; // a worked example is not counted either // answered with Help: not counted as right, and it comes back later
+  const hp=!!(MS.helped&&MS.helped[q.id])||!!mEx(q), real=ok; if(hp&&!mEx(q))ok=false; const ok1=ok&&(MS.tries||1)<=1; // right first time: only this counts as right in the day's counts (screen-time rule 2); a second-try right is practice // a worked example is not counted either // answered with Help: not counted as right, and it comes back later
   const M=MB(), t=today(), key=q.gen?"p:"+q.gen:q.id, s=M.q[key]||{}; // generated questions keep one record per type
   M.q[key]={n:(s.n||0)+1,r:(s.r||0)+(ok?1:0),ok,last:t,u:Date.now(),...(s.q?{q:s.q}:{}),
     ...(s.wr||!ok?{wr:1}:{}),...(ok&&s.ok===false?{fx:t}:s.fx?{fx:s.fx}:{}),...(s.cf?{cf:s.cf}:ok&&s.fx&&dayDiff(s.fx,t)>=6?{cf:t}:{})}; // wr: once wrong, fx: the day it was put right, cf: still right a week later (spaced check)
   if(q.gen&&!ok){const {id,gen,...keep}=q;M.q["w:"+String(q.id).replace(/^g[a-z]*:/,"")]={n:1,r:0,ok:false,last:t,u:Date.now(),q:{...keep,pg:gen}};} // generated question got wrong: keep it for the mistakes list
   if(typeof fixTag==="function")try{fixTag(q,key,ok,hp,s);}catch(e){}
   if(typeof learnTag==="function")try{learnTag(q,key,ok,hp,s);}catch(e){} // spaced review: back after 1, 3, 7, 16, 35 days (learn.js) // today's must-do mistakes and their corrections (must.js)
-  if(!hp&&!q.sci){const L=M.log[t]=M.log[t]||{n:0,r:0}; L.n++; if(ok)L.r++;}
-  if(q.sci&&!hp){const S=M.log["sc:"+t]=M.log["sc:"+t]||{n:0,r:0};S.n++;if(ok)S.r++;S.u=Date.now();} // Year 7 science (science7.js): its own daily count, not in maths accuracy
-  if(q.gen&&!hp){const g=q.gen.startsWith("fm-")?"fm":q.gen.startsWith("rv-")?"rv":"pp",G=M.log[g+":"+t]=M.log[g+":"+t]||{n:0,r:0};G.n++;if(ok)G.r++;G.u=Date.now();} // per-day counts for formulas, brush-up and test paper (must.js)
+  if(!hp&&!q.sci){const L=M.log[t]=M.log[t]||{n:0,r:0}; L.n++; if(ok1)L.r++;}
+  if(q.sci&&!hp){const S=M.log["sc:"+t]=M.log["sc:"+t]||{n:0,r:0};S.n++;if(ok1)S.r++;S.u=Date.now();} // Year 7 science (science7.js): its own daily count, not in maths accuracy
+  if(q.gen&&!hp){const g=q.gen.startsWith("fm-")?"fm":q.gen.startsWith("rv-")?"rv":"pp",G=M.log[g+":"+t]=M.log[g+":"+t]||{n:0,r:0};G.n++;if(ok1)G.r++;G.u=Date.now();} // per-day counts for formulas, brush-up and test paper (must.js)
   if(MS.kind==="day"&&(dayOf(MS.date).ids||[]).includes(q.id)){const d=dayOf(MS.date);d.ans[q.id]={v:String(given).slice(0,20),ok,tries:MS.tries};d.u=Date.now();}
   if(MS.kind==="test"){const d=dayOf(MS.key);d.ans[q.id]={v:String(given).slice(0,20),ok};d.u=Date.now();}
-  if(MS.fix){const F=M.log["fx:"+t]=M.log["fx:"+t]||{n:0,r:0};F.n++;if(ok)F.r++;F.left=mistakeIds().length;F.start=Math.max(F.start||0,F.left+(ok?1:0));F.u=Date.now();} // 错题重做 progress (must.js)
+  if(MS.fix){const F=M.log["fx:"+t]=M.log["fx:"+t]||{n:0,r:0};F.n++;if(ok1)F.r++;F.left=mistakeIds().length;F.start=Math.max(F.start||0,F.left+(ok?1:0));F.u=Date.now();} // 错题重做 progress (must.js)
   // every answer of the day, for the parent page: the question, the child's answer, the right answer
   try{const H=M.hist[t]=M.hist[t]||[],n=new Date();if(H.length<400)H.push({...(MS.helped&&MS.helped[q.id]?{h:1}:{}),q:String(q.q||"").slice(0,240),a:String(showAns(q)).slice(0,40),v:String(given==null?"":given).slice(0,40),ok:real,t:String(q.t||"").slice(0,40),...(ok?{}:{w:String(q.w||(q.steps||[]).join(" ")||"").slice(0,320)}),...(!real&&typeof diagnose==="function"?(()=>{try{return {dg:diagnose(q,q.k==="c"?(q.c||[]).indexOf(given):given).code};}catch(e){return {};}})():{}),
     s:MS.kind==="day"?"Daily 20":MS.kind==="test"?"Test":MS.fix?"Fix mistakes":String(MS.topic||"Practice").slice(0,40),tr:MS.tries||1,f:q.fig?1:0,tm:String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0")});}catch(e){}
