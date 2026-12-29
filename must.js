@@ -24,6 +24,7 @@ const MUST_ALL={
   vocab:  {icon:"book",     min:5,  t:"Word meanings",      tz:"词义练习"},
   science:{icon:"sparkle",  min:15, t:"Science reading",    tz:"科学阅读"},
   sci7:   {icon:"sparkle",  min:12, t:"Science: 15 questions",tz:"科学：重点+15题"},
+  avi:    {icon:"sparkle",  min:12, t:"Aviation: lesson or flight check",tz:"航空知识：一课或复习"},
   words2: {icon:"sparkle",  min:15, t:"Afternoon new words",tz:"下午的新单词"},
   round:  {icon:"maths",    min:10, t:"Rounding practice",  tz:"四舍五入练习"},
   fracs:  {icon:"layers",   min:10, t:"Fractions + − × ÷",  tz:"分数加减乘除"},
@@ -33,7 +34,7 @@ const MUST_ALL={
   core:   {icon:"book",     min:10, t:"Core words: 10 a day",tz:"核心单词（每天10个）"},
   add20:  {icon:"star",     min:5,  t:"+ − within 20, no fingers",tz:"20以内加减（不数手指）"},
 };
-const mustSite=()=>typeof PAPER_TYPES!=="undefined"?["core","words","read","science","sci7","write","maths","shapes","test","formula","paper","fix"]:["words","dict","phonics","read","science","write","add20","maths","fracs","shapes","units","facts","calc","test","fix"];
+const mustSite=()=>typeof PAPER_TYPES!=="undefined"?["core","words","read","science","sci7","write","maths","shapes","test","formula","paper","fix","avi"]:["words","dict","phonics","read","science","write","add20","maths","fracs","shapes","units","facts","calc","test","fix"];
 /* the next spelling test (a word list marked as a test, e.g. every Friday), if one is open to practise */
 function nextTestList(t=today()){
   const b=B(); if(!b||!b.lists)return null;
@@ -77,6 +78,7 @@ function fixBlockOf(q){if(typeof MS==="undefined"||!MS||MS.tfix)return "";const 
   return "";}
 const fixKeyOf=q=>q&&q.gen?"w:"+String(q.id).replace(/^g[a-z]*:/,""):q&&q.id;
 function fixTag(q,key,ok,hp,s0){ // called by record() in maths.js after every answer
+  {const vk=typeof MS!=="undefined"&&MS&&MS.tfix&&typeof FIXMAP!=="undefined"&&FIXMAP[q.id]; if(vk&&vk!==q.id&&MQ[vk])return fixTag({...MQ[vk],id:vk,gen:undefined},vk,ok,hp,null);} // a similar question corrects the one she got wrong (learn.js)
   const M=MB(),t=today(),now=Date.now(),tk=fixKeyOf(q)||key,o=M.q[tk]; if(!o||/^(p:|f:)/.test(tk))return;
   if(!q.gen&&s0&&s0.wd)for(const f of ["wd","wt","wb","cx"])if(s0[f]!=null&&o[f]==null)o[f]=s0[f]; // record() rebuilt the object
   if(typeof MS!=="undefined"&&MS&&MS.tfix){if(o.wd!==t||o.cx)return;
@@ -106,7 +108,9 @@ function fixToday(t=today()){
 function fixOpen(b){
   const f=fixToday()[b]; if(!f||!f.ready.length){toast(f&&f.wait?`Try again in ${Math.ceil(f.wait/60e3)} min, so it comes from memory. ${Math.ceil(f.wait/60e3)} 分钟后再试。`:"Nothing to fix here.");return;}
   if(b==="shapes")return openFormulasFix(f.ready);
-  openMaths({kind:"topic",topic:"今天的错题 · Fix today’s mistakes",ids:f.ready.slice(0,15),tfix:true,fixed:0});
+  if(typeof FIXMAP!=="undefined")for(const k of Object.keys(FIXMAP))delete FIXMAP[k];
+  const ids=f.ready.slice(0,15).map(id=>typeof fixVariant==="function"?fixVariant(id):id); // a similar question (same type, new numbers), after the worked example of the one she got wrong
+  openMaths({kind:"topic",topic:"今天的错题 · Fix today’s mistakes",ids,tfix:true,fixed:0});
 }
 document.addEventListener("click",e=>{const x=e.target.closest&&e.target.closest("[data-fixb]");if(!x)return;e.preventDefault();fixOpen(x.dataset.fixb);});
 
@@ -178,6 +182,7 @@ function mustStatus(k,t=today()){
     const p=listPlan(b,l.date,t),n=p.all.length,left=p.fresh.length+p.review.length;
     return {done:left===0,p:n?(n-Math.min(n,left))/n:1,sub:left?`${left} of ${n} words to practise · test ${shortDate(l.date)}`:`All ${n} practised today · test ${shortDate(l.date)}`,acc:null};}
   if(k==="shapes")return typeof flStatus==="function"?flStatus(t):{done:false,p:0,sub:"",acc:null};
+  if(k==="avi")return typeof avStatus==="function"&&b===B()?avStatus(t):(()=>{const g=mLog("av:"+t)||{n:0,r:0};return {done:g.n>=5,p:Math.min(1,g.n/5),sub:`${Math.min(5,g.n)} of 5 questions`,acc:g.n?{r:g.r,n:g.n}:null};})(); // Aviation Knowledge (aviation.js, Candy): 5 answers a day
   if(k==="sci7")return typeof sciStatus==="function"&&b===B()?sciStatus(t):(()=>{const g=mLog("sc:"+t)||{n:0,r:0};return {done:g.n>=15,p:Math.min(1,g.n/15),sub:`${Math.min(15,g.n)} of 15 questions`,acc:g.n?{r:g.r,n:g.n}:null};})();
   if(k==="units")return typeof ucStatus==="function"?ucStatus(t):{done:false,p:0,sub:"",acc:null};
   if(k==="add20")return typeof a20Status==="function"?a20Status(t):{done:false,p:0,sub:"",acc:null};
@@ -228,6 +233,7 @@ function mustLaunch(k){
     if(p.review.length)return startSession("review",p.review.slice(0,10).map(w=>w.id),{listDate:l.date});return startSession("dict",p.all.map(w=>w.id),{listDate:l.date});}
   if(k==="shapes")return openFormulas();
   if(k==="sci7")return typeof sciLaunch==="function"?sciLaunch():null;
+  if(k==="avi")return typeof avLaunch==="function"?avLaunch():null;
   if(k==="units")return openUnits();
   if(k==="add20")return openAdd20();
   if(k==="core")return cwLaunch();

@@ -94,6 +94,9 @@
 <script src="teach.js"></script>
 <script src="maths-steps.js" defer></script>
 <script src="maths.js"></script>
+<script src="learn.js"></script>
+<script src="aviation-data.js"></script>
+<script src="aviation.js"></script>
 <script src="science-bank.js"></script>
 <script src="science7.js"></script>
 <script src="paper.js"></script>
@@ -569,6 +572,7 @@ function viewToday(){
       <div class="badge ${l.test?"orange":""}">${ic(l.test?"doc":"calendar")}</div><div class="grow"><div class="ttl">${esc(niceDate(l.date))}${l.title?` · ${esc(l.title)}`:""}</div><div class="sub">${p.fresh.length?`${p.fresh.length} new`:""}${p.fresh.length&&p.review.length?" · ":""}${p.review.length?`${p.review.length} to review`:""}</div></div>
       <span class="pill-count">${p.fresh.length+p.review.length}</span><span class="chev">${ic("chevron")}</span></button>`).join("")}</div></div>`:""}
     ${mathsCard()}
+    ${typeof aviCard==="function"?aviCard():""}
     ${diaryCard()}
     ${readingCard()}
   </div>`;
