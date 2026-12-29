@@ -435,6 +435,7 @@ function record(q,ok,given){
   M.q[key]={n:(s.n||0)+1,r:(s.r||0)+(ok?1:0),ok,last:t,u:Date.now(),...(s.q?{q:s.q}:{}),
     ...(s.wr||!ok?{wr:1}:{}),...(ok&&s.ok===false?{fx:t}:s.fx?{fx:s.fx}:{}),...(s.cf?{cf:s.cf}:ok&&s.fx&&dayDiff(s.fx,t)>=6?{cf:t}:{})}; // wr: once wrong, fx: the day it was put right, cf: still right a week later (spaced check)
   if(q.gen&&!ok){const {id,gen,...keep}=q;M.q["w:"+String(q.id).replace(/^g[a-z]*:/,"")]={n:1,r:0,ok:false,last:t,u:Date.now(),q:{...keep,pg:gen}};} // generated question got wrong: keep it for the mistakes list
+  if(typeof fixTag==="function")try{fixTag(q,key,ok,hp,s);}catch(e){} // today's must-do mistakes and their corrections (must.js)
   if(!hp&&!q.sci){const L=M.log[t]=M.log[t]||{n:0,r:0}; L.n++; if(ok)L.r++;}
   if(q.sci&&!hp){const S=M.log["sc:"+t]=M.log["sc:"+t]||{n:0,r:0};S.n++;if(ok)S.r++;S.u=Date.now();} // Year 7 science (science7.js): its own daily count, not in maths accuracy
   if(q.gen&&!hp){const g=q.gen.startsWith("fm-")?"fm":q.gen.startsWith("rv-")?"rv":"pp",G=M.log[g+":"+t]=M.log[g+":"+t]||{n:0,r:0};G.n++;if(ok)G.r++;G.u=Date.now();} // per-day counts for formulas, brush-up and test paper (must.js)
