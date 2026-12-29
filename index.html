@@ -563,6 +563,8 @@ function viewToday(){
     <div class="page-head"><div><div class="eyebrow">${esc(niceDate(t))}</div><h1 style="font-size:clamp(22px,4vw,30px)">${hi}, ${esc(B().name)}</h1></div></div>
     ${typeof mustBanner==="function"?mustBanner():""}
     ${typeof bonusBanner==="function"?bonusBanner():""}
+    ${optOpen()}
+    ${typeof mustExtras==="function"?mustExtras():""}
     ${cur?`<div class="section"><div class="section-title"><h3>Word lists</h3><span class="muted small">Choose a date</span></div>${dateStrip(cur)}</div>
       ${listCard(cur)}`:`<div class="card empty stack" style="align-items:center">
         <div class="badge lg">${ic("calendar")}</div><h3>No word lists yet</h3>
@@ -575,8 +577,15 @@ function viewToday(){
     ${typeof aviCard==="function"?aviCard():""}
     ${diaryCard()}
     ${readingCard()}
-  </div>`;
+  ${optClose()}</div>`;
 }
+/* Everything that is not today's must-do sits in one Optional section under the must-do card: folded while there are
+   must-do tasks left (one tap opens it), open once they are all done or when no must-do is set. */
+let optUserOpen=null;
+function optOpen(){const m=typeof mustAllDone==="function"?mustAllDone():true, open=optUserOpen!=null?optUserOpen:m;
+  return `<details class="opt-sec" id="optSec" ${open?"open":""}><summary><span class="opt-tag">Optional · 选做</span><span>More to explore${m?"":" after your must-do"}</span><span class="muted">word lists, maths practice, reading library, aviation, diary · 单词表、数学、阅读、航空、日记</span></summary><div class="stack">`;}
+function optClose(){return `</div></details>`;}
+document.addEventListener("toggle",e=>{if(e.target&&e.target.id==="optSec")optUserOpen=e.target.open;},true);
 function diaryCard(){
   const d=((B().eng||{}).diary||{})[today()]||{}, n=wordsOfText(d.text||"").length;
   return `<div class="card maths-card"><div class="badge lg">${ic("pencil")}</div>
